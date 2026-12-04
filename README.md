@@ -1,6 +1,6 @@
 # Window Workspace Manager — proof of concept
 
-**Status: early Phase 1/2 preview, not a complete product.** A small C++20 Win32 desktop application with an independent, filterable window switcher and basic workspace management. This is not a Windows Snap Group and does not add workspace cards to Task View. The preview does not enumerate real Windows Snap Group membership, hide group members, or detect a native group dissolving. It is not ready for production use.
+**Status: early Phase 1/2 preview, not a complete product.** A small C++20 Win32 desktop application with an independent, filterable window switcher and basic workspace management. This is not a Windows Snap Group and does not add workspace cards to Task View. The preview does not enumerate real Windows Snap Group membership, hide native group members, or detect a native group dissolving. It does collapse explicitly assigned custom workspaces into group cards inside its own switcher. It is not ready for production use.
 
 ## Supported-API feasibility
 
@@ -14,9 +14,11 @@ Sources: [Microsoft: IVirtualDesktopManager](https://learn.microsoft.com/en-us/w
 
 While the application is running, open the separate switcher with **Ctrl+Alt+Space** or the **Switcher** button. If the shortcut is already taken, the app warns you and the button remains available. The Windows Alt+Tab UI and shortcut are unchanged; no Explorer injection or keyboard hook is used.
 
-Search by window title or executable, hide apps or titles by entering case-insensitive ASCII substrings (separate multiple terms with `;`), optionally show only uniquely matched windows in the currently selected workspace, and toggle a live DWM thumbnail. Click **Save filters** to persist these options; the search query itself is not saved. Double-click a result or select it and press Enter; Escape closes the switcher. Windows can deny foreground activation and protected/minimized windows may not produce thumbnails. The switcher refreshes when opened or when **Refresh windows** is clicked, and its order follows window enumeration rather than a guaranteed Alt+Tab MRU order.
+Create a workspace in the main window and manually add two or more uniquely identifiable windows. The switcher presents its currently matched, visible members as **one CUSTOM GROUP card**, not duplicate window cards. Selecting it requests foreground activation for its visible members without changing their geometry. If fewer than two eligible members remain—for example, one closes or is excluded by a filter—the remaining window appears individually. A timer detects closed handles while the switcher is open; use Refresh to discover other changes. The saved workspace remains, and the group may reappear when its members match again. This behavior is based only on the app's workspace membership, not Windows Snap membership. If a native Snap Group dissolves while its windows remain open, this app cannot detect that event; edit or remove the custom workspace manually.
 
-The switcher uses a dark native Win32 UI with window cards and icons; the workspace-management screen remains a basic preview. The switcher is fixed-size, not yet DPI-adaptive or light-themed, and requires further usability and visual testing on real Windows 11 displays. It is not a complete configurable replacement for Windows Alt+Tab. It does not expose browser tabs or reliably distinguish two windows with identical identity.
+Search by window title, executable or custom group name, hide apps or titles by entering case-insensitive ASCII substrings (separate multiple terms with `;`), optionally show only uniquely matched windows in the currently selected workspace, and toggle live DWM thumbnails (up to four per custom group). Hidden windows are excluded from a group and are not activated from that group. Click **Save filters** to persist these options; the search query itself is not saved. Double-click a result or select it and press Enter; Escape closes the switcher. Windows can deny foreground activation and protected/minimized windows may not produce thumbnails. The switcher refreshes when opened or when **Refresh windows** is clicked, and its order follows window enumeration rather than a guaranteed Alt+Tab MRU order.
+
+The switcher uses a dark native Win32 popup with window and custom-group cards, app icons, and live previews; the workspace-management screen remains a basic preview. The switcher is fixed-size, not yet DPI-adaptive or light-themed, and requires further usability and visual testing on real Windows 11 displays. It is not a complete configurable replacement for Windows Alt+Tab. It does not expose browser tabs or reliably distinguish two windows with identical identity.
 
 ## What this preview actually does
 
@@ -42,7 +44,7 @@ ctest --test-dir build -C Release --output-on-failure
 .\build\Release\WindowWorkspaceManager.exe
 ```
 
-To try the switcher, press Ctrl+Alt+Space while the app is running. To manage workspaces, choose a workspace, select a discovered window, optionally type a manual profile label, and click **Add selected window**. **Save layout** records current positions; **Activate** attempts to restore uniquely matched windows. **Refresh** resamples the current desktop. Windows may prevent focus stealing. The window discovery and switcher UI integration tests create controlled native windows and require an interactive desktop; a headless or restricted CI environment can prevent that test from succeeding.
+To try the switcher, press Ctrl+Alt+Space while the app is running. To manage workspaces, choose a workspace, select a discovered window, optionally type a manual profile label, and click **Add selected window**. **Save layout** records current positions; **Activate** attempts to restore uniquely matched windows. **Refresh** resamples the current desktop. Windows may prevent focus stealing. The window discovery, switcher UI, and custom-group UI integration tests create controlled native windows and require an interactive desktop; a headless or restricted CI environment can prevent that test from succeeding.
 
 ## Design and dependencies
 
