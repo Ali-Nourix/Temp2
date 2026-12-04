@@ -1,12 +1,12 @@
 # Window Workspace Manager — proof of concept
 
-**Status: early Phase 1/2 preview, not a complete product.** A small C++20 Win32 desktop application with an independent, filterable window switcher and basic workspace management. This is not a Windows Snap Group and does not add workspace cards to Task View. It is not ready for production use.
+**Status: early Phase 1/2 preview, not a complete product.** A small C++20 Win32 desktop application with an independent, filterable window switcher and basic workspace management. This is not a Windows Snap Group and does not add workspace cards to Task View. The preview does not enumerate real Windows Snap Group membership, hide group members, or detect a native group dissolving. It is not ready for production use.
 
 ## Supported-API feasibility
 
 Microsoft documents `IVirtualDesktopManager::GetWindowDesktopId`, `IsWindowOnCurrentVirtualDesktop`, and `MoveWindowToDesktop`, but not an API in that interface to enumerate/create/name/switch desktops. Microsoft's guidance describes virtual desktops as an end-user feature, and the move API is intended to keep an application's related windows together—not as general control over other applications. This preview reads a window's desktop ID where the call succeeds, but does not move or switch desktops. Cloaked windows, including windows on inactive desktops, are filtered out. A stored desktop GUID is informational; it may change and is not a permanent identity.
 
-We found no documented public Windows API for creating arbitrary native Snap Groups or injecting an independent workspace card into Win+Tab. Windows Snap remains user-managed. This preview does not patch or inject into Explorer or use undocumented desktop interfaces. Arrange windows with Windows Snap manually if desired; moving them with this app does **not** create a Snap Group.
+We found no documented public Windows API for enumerating native Snap Groups and their member HWNDs, creating arbitrary native Snap Groups, or injecting an independent workspace card into Win+Tab. The documented IsWindowArranged API reports an individual arranged-window state, not group membership; its availability must be checked at runtime. Geometry alone cannot reliably establish native group membership. Windows Snap remains user-managed. This preview does not patch or inject into Explorer or use undocumented desktop interfaces. Arrange windows with Windows Snap manually if desired; moving them with this app does **not** create a Snap Group.
 
 Sources: [Microsoft: IVirtualDesktopManager](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nn-shobjidl_core-ivirtualdesktopmanager), [Microsoft: GetWindowDesktopId](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ivirtualdesktopmanager-getwindowdesktopid), [Microsoft: virtual desktops are end-user managed](https://devblogs.microsoft.com/oldnewthing/20201123-00/?p=104476), and [Microsoft: Snap layouts](https://www.microsoft.com/en-us/windows/learning-center/organize-desktop-snap-layouts).
 
@@ -51,3 +51,5 @@ The preview uses direct Win32 controls and GDI for low footprint and no runtime 
 `src/core` holds portable workspace and persistence logic; `src/windows` contains Win32 discovery, process inspection and layout; `src/ui` holds the preview shell; `tests` contains engine and Windows discovery tests; `.github/workflows/windows.yml` builds and tests on Windows and uploads the executable.
 
 The GitHub Actions MSVC executable requires the Microsoft Visual C++ 2015–2022 x64 Redistributable if its runtime is not already installed.
+
+The currently requested behavior—one real Windows Snap Group in the native Alt+Tab list without duplicate member windows, followed by automatic ungrouping—is not implemented and has not been established as possible with documented APIs.
