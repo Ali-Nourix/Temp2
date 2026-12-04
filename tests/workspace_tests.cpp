@@ -1,0 +1,8 @@
+#include "core/Workspace.h"
+#include "core/Persistence.h"
+#include <filesystem>
+#include <iostream>
+#include <fstream>
+#include <stdexcept>
+#define CHECK(x) do { if(!(x)) throw std::runtime_error(#x); } while(false)
+int main(){ try { using namespace wwm; State s; std::string err; CHECK(create_workspace(s,"Work",err)); CHECK(!create_workspace(s,"Work",err)); CHECK(create_workspace(s,"Personal",err)); Window a; a.identity={"C:/Program Files/browser.exe","Chrome_WidgetWin_1","Example",""}; a.bounds={10,20,800,600}; a.handle=987654321; a.pid=12345; a.commandLine="--secret-should-not-persist"; CHECK(add_window(s,0,a,err)); CHECK(!add_window(s,1,a,err)); std::vector<Window> live{a}; CHECK(unique_match(a.identity,live)==0); live.push_back(a); CHECK(unique_match(a.identity,live)==-1); live.clear(); CHECK(unique_match(a.identity,live)==-1); auto p=std::filesystem::temp_directory_path()/"wwm-test"/"state.json"; CHECK(save_state(p,s,err)); std::ifstream rawfile(p); std::string raw((std::istreambuf_iterator<char>(rawfile)),{}); CHECK(raw.find("987654321")==std::string::npos); CHECK(raw.find("--secret-should-not-persist")==std::string::npos); State loaded; CHECK(load_state(p,loaded,err)); CHECK(loaded.workspaces.size()==2); CHECK(loaded.workspaces[0].windows[0].bounds.width==800); CHECK(loaded.workspaces[0].windows[0].identity.executable==a.identity.executable); {std::ofstream bad(p,std::ios::trunc); bad<<"invalid json";} State unchanged=loaded; CHECK(!load_state(p,unchanged,err)); CHECK(unchanged.workspaces.size()==2); std::filesystem::remove_all(p.parent_path()); std::cout<<"All workspace tests passed\n"; return 0; } catch(const std::exception& e) {std::cerr<<e.what()<<'\n'; return 1;} }

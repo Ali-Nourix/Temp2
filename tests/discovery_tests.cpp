@@ -1,0 +1,8 @@
+#include "windows/WindowDiscovery.h"
+#include <windows.h>
+#include <objbase.h>
+#include <iostream>
+#include <string>
+int wmain(int argc,wchar_t** argv) { if(argc>1 && std::wstring(argv[1])==L"--fixture") { HWND h=CreateWindowExW(0,L"STATIC",L"WWM controlled discovery fixture",WS_OVERLAPPEDWINDOW|WS_VISIBLE,20,20,300,200,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr); if(!h)return 2; ShowWindow(h,SW_SHOW); MSG m{}; while(GetMessageW(&m,nullptr,0,0)>0){TranslateMessage(&m);DispatchMessageW(&m);if(!IsWindow(h))break;} return 0; }
+ HRESULT co=CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED); wchar_t path[MAX_PATH]{}; if(!GetModuleFileNameW(nullptr,path,MAX_PATH))return 2; std::wstring cmd=L"\""+std::wstring(path)+L"\" --fixture"; STARTUPINFOW si{};si.cb=sizeof(si); PROCESS_INFORMATION pi{}; if(!CreateProcessW(path,cmd.data(),nullptr,nullptr,FALSE,0,nullptr,nullptr,&si,&pi))return 2; bool found=false; HWND fixture=nullptr; for(int i=0;i<50&&!found;++i){Sleep(100); auto windows=wwm::discover_windows(); for(const auto& w:windows) if(w.pid==pi.dwProcessId && w.identity.title=="WWM controlled discovery fixture" && !w.identity.executable.empty() && !w.identity.windowClass.empty()) {found=true;fixture=reinterpret_cast<HWND>(w.handle);break;} }
+ if(fixture)PostMessageW(fixture,WM_CLOSE,0,0); if(WaitForSingleObject(pi.hProcess,2000)==WAIT_TIMEOUT)TerminateProcess(pi.hProcess,0); CloseHandle(pi.hThread);CloseHandle(pi.hProcess);if(SUCCEEDED(co))CoUninitialize(); if(!found){std::cerr<<"Failed to discover controlled top-level window\n";return 1;}std::cout<<"Controlled window discovered\n";return 0; }
